@@ -167,7 +167,7 @@ MERMAID_POINTS = 60
 
 
 def _legend_entry(index: int, label: str, ref: Optional[str]) -> str:
-    """'🟦 **baseline** `main-octave@4a0f945`': the build in the colour of its chart line (index in SERIES_COLOURS)."""
+    """'🟦 **baseline** `main@4a0f945`': the build in the colour of its chart line (index in SERIES_COLOURS)."""
     square = SERIES_SQUARES[index] if index < len(SERIES_SQUARES) else f"`{SERIES_COLOURS[index % len(SERIES_COLOURS)]}`"
     return f"{square} **{label}**" + (f" `{ref}`" if ref else "")
 
