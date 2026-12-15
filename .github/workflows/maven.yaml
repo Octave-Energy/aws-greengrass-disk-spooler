@@ -10,6 +10,10 @@ on:
 jobs:
   build:
     runs-on: ${{ matrix.os }}
+    permissions:
+      id-token: write  # required for OIDC role assumption
+      contents: read
+      pull-requests: write  # used by cobertura-action to comment on PRs
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -18,11 +22,11 @@ jobs:
         with:
           fetch-depth: 0  # required by wagoid/commitlint-github-action to validate range of commits instead of just the latest one
 
-      - uses: Octave-Energy/gha-python-setup@v2
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd #
         with:
-          # this fail, yes?
-          aws_role_arn: arn:aws:iam::833389570283:role/octave-delivery-GithubActionsRestrictedRole-BMymle9DIhuc
-          workdir: src
+          role-to-assume: arn:aws:iam::833389570283:role/octave-delivery-GithubActionsRestrictedRole-BMymle9DIhuc
+          aws-region: eu-west-1
 
       # we never get to this point, but if we did this would also fail, yes?
       - name: List S3 buckets
