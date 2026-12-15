@@ -20,7 +20,7 @@ on:
     inputs:
       baseline_ref:
         description: Baseline ref (branch, tag or commit)
-        default: main-octave
+        default: main
         required: true
       candidate_ref:
         description: Candidate ref (empty to benchmark the baseline only)
