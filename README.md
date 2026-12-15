@@ -47,11 +47,16 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home mvn packag
 ### Release (preferred)
 
 1. Merge `main-octave` into `main`.
-2. In GitHub Actions, run **Release** on `main` with version `N.N.N-octave`
+2. Ensure this repository can read Actions variables `AWS_DEFAULT_REGION`,
+   `AWS_DEV_ENV_ROLE`, and `AWS_PROD_ENV_ROLE` (org delivery variables shared with
+   other Octave workload repos, or the same ARNs set as repository variables).
+3. In GitHub Actions, run **Release** on `main` with version `N.N.N-octave`
    (for example `1.3.0-octave`).
-3. The workflow updates `gdk-config.json`, runs Maven verify, publishes with
+4. The workflow updates `gdk-config.json`, runs Maven verify, publishes with
    `gdk component build` / `gdk component publish` to DEV then PROD, and creates
    the matching GitHub tag and Release.
+5. To re-publish an existing version to Greengrass without recreating the GitHub
+   Release, dispatch **Release** with `publish_only=true`.
 
 Component versions use the `-octave` suffix. Fleet pins in `octave-ibems`
 (`deployment/generate_greengrass_deployment.py`) are updated in a separate PR
