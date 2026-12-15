@@ -1,5 +1,9 @@
 # Cut an Octave DiskSpooler release: GitHub Release + GDK publish to DEV and PROD.
 # PROD OIDC only trusts refs/heads/main — dispatch this workflow from main.
+#
+# Requires repository or org Actions variables:
+#   AWS_DEFAULT_REGION, AWS_DEV_ENV_ROLE, AWS_PROD_ENV_ROLE
+# (same OIDC delivery roles as other Octave workload repos).
 name: Release
 
 on:
@@ -9,6 +13,11 @@ on:
         description: "Component version (e.g. 1.3.0-octave)"
         required: true
         type: string
+      publish_only:
+        description: "Skip GitHub tag/Release (re-publish an existing version to Greengrass)"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: disk-spooler-release
@@ -30,24 +39,40 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate version and branch
+      - name: Validate inputs and AWS role variables
         env:
           VERSION: ${{ inputs.version }}
+          PUBLISH_ONLY: ${{ inputs.publish_only }}
+          AWS_DEV_ENV_ROLE: ${{ vars.AWS_DEV_ENV_ROLE }}
+          AWS_PROD_ENV_ROLE: ${{ vars.AWS_PROD_ENV_ROLE }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
         run: |
           set -euo pipefail
           if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-octave$ ]]; then
             echo "Version must match N.N.N-octave, got: ${VERSION}" >&2
             exit 1
           fi
-          if gh release view "${VERSION}" >/dev/null 2>&1; then
-            echo "GitHub release ${VERSION} already exists" >&2
+          missing=()
+          [[ -n "${AWS_DEFAULT_REGION}" ]] || missing+=("AWS_DEFAULT_REGION")
+          [[ -n "${AWS_DEV_ENV_ROLE}" ]] || missing+=("AWS_DEV_ENV_ROLE")
+          [[ -n "${AWS_PROD_ENV_ROLE}" ]] || missing+=("AWS_PROD_ENV_ROLE")
+          if ((${#missing[@]})); then
+            echo "Missing Actions variables for this repository: ${missing[*]}" >&2
+            echo "Grant the org delivery variables to Octave-Energy/aws-greengrass-disk-spooler," >&2
+            echo "or set them as repository variables (same ARNs as octave-ibems)." >&2
             exit 1
           fi
-          if git rev-parse "refs/tags/${VERSION}" >/dev/null 2>&1; then
-            echo "Git tag ${VERSION} already exists" >&2
-            exit 1
+          if [[ "${PUBLISH_ONLY}" != "true" ]]; then
+            if gh release view "${VERSION}" >/dev/null 2>&1; then
+              echo "GitHub release ${VERSION} already exists (use publish_only=true to re-publish)" >&2
+              exit 1
+            fi
+            if git rev-parse "refs/tags/${VERSION}" >/dev/null 2>&1; then
+              echo "Git tag ${VERSION} already exists (use publish_only=true to re-publish)" >&2
+              exit 1
+            fi
           fi
-          echo "Releasing ${VERSION}"
+          echo "Releasing ${VERSION} (publish_only=${PUBLISH_ONLY})"
 
       - name: Set component version in gdk-config.json
         env:
@@ -70,6 +95,7 @@ jobs:
           PY
 
       - name: Commit version bump when needed
+        if: ${{ inputs.publish_only == false }}
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -132,6 +158,7 @@ jobs:
           gdk component publish
 
       - name: Create GitHub Release
+        if: ${{ inputs.publish_only == false }}
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
@@ -147,7 +174,6 @@ jobs:
               break
             fi
           done
-          # Tag from current HEAD (includes version-bump commit if any).
           head_sha="$(git rev-parse HEAD)"
           git tag -a "${VERSION}" -m "Release ${VERSION}" "${head_sha}"
           git push origin "refs/tags/${VERSION}"
@@ -164,4 +190,16 @@ jobs:
             if [[ -n "${jar}" ]]; then
               echo "- Attached: \`${jar}\`"
             fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Summarize publish-only run
+        if: ${{ inputs.publish_only == true }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            echo "## DiskSpooler ${VERSION} (publish only)"
+            echo ""
+            echo "- Re-published with GDK to DEV and PROD"
+            echo "- GitHub Release/tag left unchanged"
           } >> "${GITHUB_STEP_SUMMARY}"
