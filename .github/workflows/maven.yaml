@@ -17,6 +17,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # required by wagoid/commitlint-github-action to validate range of commits instead of just the latest one
+
+      - uses: Octave-Energy/gha-python-setup@v2
+        with:
+          # this fail, yes?
+          aws_role_arn: arn:aws:iam::833389570283:role/octave-delivery-GithubActionsRestrictedRole-BMymle9DIhuc
+          workdir: src
+
+      # we never get to this point, but if we did this would also fail, yes?
+      - name: List S3 buckets
+        run: aws s3 ls
+
       - uses: wagoid/commitlint-github-action@v6
         if: matrix.os == 'ubuntu-latest'
       - name: Set up JDK 1.8
