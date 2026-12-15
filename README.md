@@ -33,13 +33,33 @@ Deploy this component and customize the following configuration parameters of th
 
 ## Development
 
+Octave development happens on `main-octave`. Releases are cut from `main`
+(required for PROD GitHub Actions OIDC).
+
 ```shell
 # code style validation
 JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home mvn validate
 
 # packaging
 JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home mvn package
+```
 
+### Release (preferred)
+
+1. Merge `main-octave` into `main`.
+2. In GitHub Actions, run **Release** on `main` with version `N.N.N-octave`
+   (for example `1.3.0-octave`).
+3. The workflow updates `gdk-config.json`, runs Maven verify, publishes with
+   `gdk component build` / `gdk component publish` to DEV then PROD, and creates
+   the matching GitHub tag and Release.
+
+Component versions use the `-octave` suffix. Fleet pins in `octave-ibems`
+(`deployment/generate_greengrass_deployment.py`) are updated in a separate PR
+when rolling out a new component version.
+
+### Manual local publish (emergency)
+
+```shell
 # Greengrass component build
 JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home gdk component build
 
