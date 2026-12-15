@@ -33,10 +33,18 @@ Deploy this component and customize the following configuration parameters of th
 
 ## Development
 
-Octave development happens on `main-octave`. Releases are cut from `main`
-(required for PROD GitHub Actions OIDC).
+This is the Octave fork of
+[aws-greengrass/aws-greengrass-disk-spooler](https://github.com/aws-greengrass/aws-greengrass-disk-spooler).
+Day-to-day work and releases use **`main`** on
+`Octave-Energy/aws-greengrass-disk-spooler` (`origin`). AWS upstream is the
+`upstream` remote — do **not** use GitHub’s “Sync fork” button.
 
 ```shell
+# remotes
+git remote -v
+# origin    git@github.com:Octave-Energy/aws-greengrass-disk-spooler.git
+# upstream  git@github.com:aws-greengrass/aws-greengrass-disk-spooler.git
+
 # code style validation
 JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home mvn validate
 
@@ -44,18 +52,29 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home mvn valida
 JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-1.8.jdk/Contents/Home mvn package
 ```
 
+### Sync AWS upstream into Octave `main`
+
+```shell
+git fetch upstream
+git checkout -b sync/upstream-main origin/main
+git merge upstream/main   # or: git rebase upstream/main (prefer merge for reviewability)
+# resolve conflicts, run mvn verify, then:
+gh pr create --base main --head sync/upstream-main \
+  --title "chore: sync upstream aws-greengrass-disk-spooler" \
+  --body "Merge latest AWS upstream \`main\` into Octave \`main\`."
+```
+
 ### Release (preferred)
 
-1. Merge `main-octave` into `main`.
-2. Ensure this repository can read Actions variables `AWS_DEFAULT_REGION`,
+1. Ensure this repository can read Actions variables `AWS_DEFAULT_REGION`,
    `AWS_DEV_ENV_ROLE`, and `AWS_PROD_ENV_ROLE` (org delivery variables shared with
    other Octave workload repos, or the same ARNs set as repository variables).
-3. In GitHub Actions, run **Release** on `main` with version `N.N.N-octave`
+2. In GitHub Actions, run **Release** on `main` with version `N.N.N-octave`
    (for example `1.3.0-octave`).
-4. The workflow updates `gdk-config.json`, runs Maven verify, publishes with
+3. The workflow updates `gdk-config.json`, runs Maven verify, publishes with
    `gdk component build` / `gdk component publish` to DEV then PROD, and creates
    the matching GitHub tag and Release.
-5. To re-publish an existing version to Greengrass without recreating the GitHub
+4. To re-publish an existing version to Greengrass without recreating the GitHub
    Release, dispatch **Release** with `publish_only=true`.
 
 Component versions use the `-octave` suffix. Fleet pins in `octave-ibems`

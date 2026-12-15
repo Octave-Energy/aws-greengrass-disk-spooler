@@ -1,5 +1,5 @@
 # Cut an Octave DiskSpooler release: GitHub Release + GDK publish to DEV and PROD.
-# PROD OIDC only trusts refs/heads/main — dispatch this workflow from main.
+# Dispatch from main (PROD OIDC trusts refs/heads/main only).
 #
 # Requires repository or org Actions variables:
 #   AWS_DEFAULT_REGION, AWS_DEV_ENV_ROLE, AWS_PROD_ENV_ROLE
