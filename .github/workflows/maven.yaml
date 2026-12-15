@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - main-octave
   pull_request:
     branches: '*'
 
